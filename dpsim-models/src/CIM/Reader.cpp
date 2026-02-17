@@ -1122,10 +1122,10 @@ Reader::mapEquivalentShunt(CIMPP::EquivalentShunt *shunt) {
 TopologicalPowerComp::Ptr
 Reader::mapDisconnector(CIMPP::Disconnector *disc) {
 
- SPDLOG_LOGGER_INFO(mSLog, "Found Disconnector {} with status {}", disc->name,
-                      (bool)disc->open.value);
+  //  SPDLOG_LOGGER_INFO(mSLog, "Found Disconnector {} with status {}", disc->name,
+  // (bool)disc->open.value);
 
-std::cout<< disc->open.value << std::endl;
+  std::cout << disc->open.value << std::endl;
 
   Real baseVoltage = determineBaseVoltageAssociatedWithEquipment(disc);
   Real resistance = 0;
@@ -1186,10 +1186,10 @@ std::cout<< disc->open.value << std::endl;
 
 TopologicalPowerComp::Ptr
 Reader::mapBreaker(CIMPP::Breaker *cb) {
-  SPDLOG_LOGGER_INFO(mSLog,
-                    "Found Breaker {} with status {}",
-                    cb->name,
-                    (bool)cb->open.value);
+  // SPDLOG_LOGGER_INFO(mSLog,
+  //                   "Found Breaker {} with status {}",
+  //                   cb->name,
+  //                   (bool)cb->open.value);
 
   Real baseVoltage = determineBaseVoltageAssociatedWithEquipment(cb);
 
@@ -1229,7 +1229,7 @@ Reader::mapBreaker(CIMPP::Breaker *cb) {
       cpsLine->setParameters(res_3ph, ind_3ph, cap_3ph, cond_3ph);
       return cpsLine;
     } else {
-      SPDLOG_LOGGER_INFO(mSLog, "    PiLine for EMT not implemented yet");
+      // SPDLOG_LOGGER_INFO(mSLog, "    PiLine for EMT not implemented yet");
       auto cpsLine = std::make_shared<DP::Ph1::PiLine>(cb->mRID, cb->name,
                                                        mComponentLogLevel);
       cpsLine->setParameters(resistance, inductance, capacitance, conductance);
