@@ -223,36 +223,6 @@ Graph::Graph Simulation::dependencyGraph() {
   std::map<CPS::Task::Ptr, Scheduler::TaskTime> avgTimes;
   std::map<CPS::Task::Ptr, String> fillColors;
 
-  /* The main SolveTasks of each Solver usually takes the
-	 * largest amount of computing time. We exclude it from
-	 * coloring for improving the spread of the color range
-	 * for the remaining tasks.
-	 */
-  // 	auto isSolveTask = [](Task::Ptr task) -> Bool {
-  // 		const std::vector<std::type_index> ignoreTasks = {
-  // #ifdef WITH_SUNDIALS
-  // 			std::type_index(typeid(ODESolver::SolveTask)),
-  // #endif
-  // 			std::type_index(typeid(MnaSolver<Real>::SolveTask)),
-  // 			std::type_index(typeid(MnaSolver<Complex>::SolveTask)),
-  // 			std::type_index(typeid(DiakopticsSolver<Real>::SubnetSolveTask)),
-  // 			std::type_index(typeid(DiakopticsSolver<Complex>::SubnetSolveTask)),
-  // 			std::type_index(typeid(DiakopticsSolver<Real>::SolveTask)),
-  // 			std::type_index(typeid(DiakopticsSolver<Complex>::SolveTask)),
-  // 			std::type_index(typeid(NRpolarSolver::SolveTask))
-  // 		};
-
-  // 		return std::find(ignoreTasks.begin(), ignoreTasks.end(), std::type_index(typeid(*task.get()))) != ignoreTasks.end();
-  // 	};
-
-  // auto isIgnoredTask = [&isSolveTask](Task::Ptr task) -> Bool {
-  // 	return typeid(*task.get()) == typeid(Interface::PreStep) || sSolveTask(task);
-  // };
-
-  // auto isRootTask = [](Task::Ptr task) -> Bool {
-  // 	return typeid(*task.get()) == typeid(Scheduler::Root);
-  // };
-
   auto isScheduled = [this](Task::Ptr task) -> Bool {
     return !mTaskOutEdges[task].empty();
   };
@@ -307,12 +277,6 @@ Graph::Graph Simulation::dependencyGraph() {
     n->set("style", "rounded,filled,bold");
     n->set("shape", "rectangle");
 
-    // if (isSolveTask(task)) {
-    // 	n->set("fillcolor", "orange");
-    // }
-    // if (isRootTask(task)) {
-    // 	n->set("fillcolor", "springgreen1");
-    // }
     if (isScheduled(task)) {
       if (avgTimeWorst > Scheduler::TaskTime(0)) {
         auto grad = (float)avgTimes[task].count() / avgTimeWorst.count();
@@ -433,12 +397,12 @@ void Simulation::logStepTimes(String logName) {
     return;
   }
   Logger::setLogPattern(stepTimeLog, "%v");
-  stepTimeLog->info("step_time");
+  SPDLOG_LOGGER_INFO(stepTimeLog, "step_time");
 
   Real stepTimeSum = 0;
   for (auto meas : mStepTimes) {
     stepTimeSum += meas;
-    stepTimeLog->info("{:.9f}", meas);
+    SPDLOG_LOGGER_INFO(stepTimeLog, "{:.9f}", meas);
   }
   SPDLOG_LOGGER_INFO(mLog, "Average step time: {:.9f}",
                      stepTimeSum / mStepTimes.size());
@@ -447,7 +411,7 @@ void Simulation::logStepTimes(String logName) {
 void Simulation::checkForOverruns(String logName) {
   auto stepTimeLog = Logger::get(logName, Logger::Level::info);
   Logger::setLogPattern(stepTimeLog, "%v");
-  stepTimeLog->info("overruns");
+  SPDLOG_LOGGER_INFO(stepTimeLog, "overruns");
 
   int overruns = 0;
   for (auto meas : mStepTimes) {

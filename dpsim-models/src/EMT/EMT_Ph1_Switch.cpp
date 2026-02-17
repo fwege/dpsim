@@ -29,7 +29,8 @@ void EMT::Ph1::Switch::initializeFromNodesAndTerminals(Real frequency) {
   Real resistance = (**mIsClosed) ? **mClosedResistance : **mOpenResistance;
 
   (**mIntfVoltage)(0, 0) =
-    RMS3PH_TO_PEAK1PH * (initialSingleVoltage(1) - initialSingleVoltage(0)).real();
+      RMS3PH_TO_PEAK1PH *
+      (initialSingleVoltage(1) - initialSingleVoltage(0)).real();
   (**mIntfCurrent)(0, 0) = (**mIntfVoltage)(0, 0) / resistance;
 
   SPDLOG_LOGGER_INFO(mSLog,
@@ -41,8 +42,10 @@ void EMT::Ph1::Switch::initializeFromNodesAndTerminals(Real frequency) {
                      "\n--- Initialization from powerflow finished ---",
                      Logger::matrixToString(**mIntfVoltage),
                      Logger::matrixToString(**mIntfCurrent),
-                     Logger::phasorToString(RMS3PH_TO_PEAK1PH * initialSingleVoltage(0).real()),
-                     Logger::phasorToString(RMS3PH_TO_PEAK1PH * initialSingleVoltage(1).real()));
+                     Logger::phasorToString(RMS3PH_TO_PEAK1PH *
+                                            initialSingleVoltage(0).real()),
+                     Logger::phasorToString(RMS3PH_TO_PEAK1PH *
+                                            initialSingleVoltage(1).real()));
 }
 
 void EMT::Ph1::Switch::mnaCompInitialize(Real omega, Real timeStep,
@@ -114,3 +117,13 @@ void EMT::Ph1::Switch::mnaCompUpdateCurrent(const Matrix &leftVector) {
                                ? (**mIntfVoltage)(0, 0) / (**mClosedResistance)
                                : (**mIntfVoltage)(0, 0) / (**mOpenResistance);
 }
+
+Bool EMT::Ph1::Switch::hasParameterChanged() {
+  // Check if state of switch changed
+  if (!(mIsClosedPrev == this->mnaIsClosed())) {
+    mIsClosedPrev = this->mnaIsClosed();
+    return 1; //recompute system matrix
+  } else {
+    return 0; // do not recompute system matrix
+  }
+};

@@ -1,7 +1,7 @@
 set(LIBRARIES "dpsim")
 
 if(NOT WIN32)
-	# Needed so CIMParser and arabica (which are first compiled into static libs)
+	# Needed so CIMParser and Arabica (which are first compiled into static libs)
 	# can be included in the .so
 	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fPIC")
 endif()
@@ -33,8 +33,10 @@ set(CIRCUIT_SOURCES
 	#Circuits/EMT_ResVS_RL_Switch.cpp
 	Circuits/EMT_VSI.cpp
 	Circuits/EMT_PiLine.cpp
+	Circuits/EMT_DecouplingLine_Ph3.cpp
 	Circuits/EMT_Ph3_R3C1L1CS1_RC_vs_SSN.cpp
 	Circuits/EMT_Ph3_RLC1VS1_RC_vs_SSN.cpp
+	Circuits/EMT_Ph1_General2TerminalSSN.cpp
 
 	# EMT examples with PF initialization
 	Circuits/EMT_Slack_PiLine_PQLoad_with_PF_Init.cpp
@@ -64,7 +66,6 @@ set(CIRCUIT_SOURCES
 	Circuits/DP_SynGenTrStab_SMIB_Fault.cpp
 	Circuits/EMT_SynGenDQ7odTrapez_SMIB_Fault.cpp
 	Circuits/EMT_SynGenDQ7odTrapez_OperationalParams_SMIB_Fault.cpp
-	Circuits/EMT_SynGenDQ7odTrapez_OperationalParams_SMIB_Fault_JsonSyngenParams.cpp
 	Circuits/EMT_SynGenDQ7odTrapez_DP_SynGenTrStab_SMIB_Fault.cpp
 	Circuits/EMT_SynGenTrStab_SMIB_Fault.cpp
 	Circuits/SP_SynGenTrStab_SMIB_Fault_KundurExample1.cpp
@@ -85,13 +86,18 @@ set(CIRCUIT_SOURCES
 	Circuits/EMT_SMIB_ReducedOrderSGIterative_LoadStep.cpp
 	Circuits/DP_SMIB_ReducedOrderSGIterative_LoadStep.cpp
 
-	#3Bus System
+	# 3Bus System
 	Circuits/SP_SynGenTrStab_3Bus_SteadyState.cpp
 	Circuits/DP_SynGenTrStab_3Bus_SteadyState.cpp
 	Circuits/DP_SynGenTrStab_3Bus_Fault.cpp
 	Circuits/SP_SynGenTrStab_3Bus_Fault.cpp
-
 )
+
+if(WITH_JSON)
+	list(APPEND CIRCUIT_SOURCES
+		Circuits/EMT_SynGenDQ7odTrapez_OperationalParams_SMIB_Fault_JsonSyngenParams.cpp
+	)
+endif()
 
 set(SYNCGEN_SOURCES
 	Components/DP_SynGenDq7odTrapez_SteadyState.cpp
@@ -136,6 +142,7 @@ list(APPEND TEST_SOURCES
 	Circuits/DP_SMIB_ReducedOrderSGIterative_LoadStep.cpp
 	Circuits/EMT_Ph3_R3C1L1CS1_RC_vs_SSN.cpp
 	Circuits/EMT_Ph3_RLC1VS1_RC_vs_SSN.cpp
+	Circuits/EMT_Ph1_General2TerminalSSN.cpp
 )
 
 if(WITH_SUNDIALS)
@@ -161,7 +168,7 @@ if(WITH_RT)
 endif()
 
 if(WITH_CIM)
-	list(APPEND LIBRARIES libcimpp)
+	list(APPEND LIBRARIES CIMPP::cimpp)
 
 	set(CIM_SOURCES
 		CIM/WSCC-9bus_CIM.cpp
@@ -173,6 +180,7 @@ if(WITH_CIM)
 		CIM/EMT_WSCC-9bus_FullOrderSG.cpp
 		CIM/EMT_WSCC-9bus_VBR.cpp
 		CIM/DP_WSCC-9bus_IdealVS.cpp
+		# CIM/SEGURO.cpp
 
 		# WSCC Reduced Order
 		CIM/SP_WSCC9bus_SGReducedOrderVBR.cpp

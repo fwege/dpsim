@@ -244,9 +244,12 @@ void SystemTopology::reset() {
 }
 
 void SystemTopology::removeComponent(const String &name) {
-  for (auto it = mComponents.begin(); it != mComponents.end(); ++it) {
+  for (auto it = mComponents.begin(); it != mComponents.end();) {
     if ((*it)->name() == name) {
-      mComponents.erase(it);
+      it = mComponents.erase(
+          it); // safe: returns next valid iterator when erasing
+    } else {
+      ++it;
     }
   }
 }
@@ -422,9 +425,11 @@ Graph::Graph SystemTopology::topologyGraph() {
     std::stringstream label, tooltip;
 
     label << "<FONT POINT-SIZE=\"12\"><B>" << name << "</B></FONT><BR/>";
-    label << "<FONT POINT-SIZE=\"10\" COLOR=\"gray28\">" << type << "</FONT><BR/>";
+    label << "<FONT POINT-SIZE=\"10\" COLOR=\"gray28\">" << type
+          << "</FONT><BR/>";
     if (topoComp->description() != "") {
-      label << "<FONT POINT-SIZE=\"10\" COLOR=\"gray28\">" << topoComp->description() << "</FONT>";
+      label << "<FONT POINT-SIZE=\"10\" COLOR=\"gray28\">"
+            << topoComp->description() << "</FONT>";
     }
 
     tooltip << "Attributes:";

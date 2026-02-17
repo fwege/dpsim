@@ -71,6 +71,8 @@ public:
   // #### Powerflow section ####
   /// Set parameters relevant for PF solver
   void setParameters(Real vSetPointPerUnit);
+  // Get base voltage
+  Real getBaseVoltage() const;
   /// Set base voltage
   void setBaseVoltage(Real baseVoltage);
   /// Calculates component's parameters in specified per-unit system

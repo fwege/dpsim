@@ -16,13 +16,10 @@
 #include <dpsim/Interface.h>
 #include <dpsim/Scheduler.h>
 #include <dpsim/Solver.h>
-#include <nlohmann/json.hpp>
 
 #ifdef WITH_GRAPHVIZ
 #include <dpsim-models/Graph.h>
 #endif
-
-using json = nlohmann::json;
 
 namespace DPsim {
 /// Forward declaration of CommandLineArgs from Utils
@@ -249,7 +246,9 @@ public:
   /// Schedule an event in the simulation
   void addEvent(Event::Ptr e) { mEvents.addEvent(e); }
   /// Add a new data logger
-  void addLogger(DataLoggerInterface::Ptr logger) { mLoggers.push_back(logger); }
+  void addLogger(DataLoggerInterface::Ptr logger) {
+    mLoggers.push_back(logger);
+  }
   /// Write step time measurements to log file
   void logStepTimes(String logName);
   /// Check for overruns
