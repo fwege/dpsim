@@ -376,9 +376,25 @@ Reader::mapEnergyConsumer(CIMPP::EnergyConsumer *consumer) {
     if (mUseProtectionSwitches)
       return std::make_shared<DP::Ph1::RXLoadSwitch>(consumerRid, consumerName,
                                                      mComponentLogLevel);
-    else
-      return std::make_shared<DP::Ph1::RXLoad>(consumerRid, consumerName,
-                                               mComponentLogLevel);
+    else {
+      // return std::make_shared<DP::Ph1::RXLoad>(consumerRid, consumerName,
+      //                                          mComponentLogLevel);
+      auto load = std::make_shared<DP::Ph1::PQLoadCS>(consumerRid, consumerName,
+                                                      mComponentLogLevel);
+
+      Real p = 0;
+      Real q = 0;
+      if (consumer->p) {
+        p = unitValue(consumer->p, UnitMultiplier::M);
+      }
+      if (consumer->q) {
+        q = unitValue(consumer->q, UnitMultiplier::M);
+      }
+
+      Real baseVoltage = determineBaseVoltageAssociatedWithEquipment(consumer);
+      load->setParameters(p, q, baseVoltage);
+      return load;
+    }
   }
 }
 
@@ -1124,7 +1140,7 @@ Reader::mapDisconnector(CIMPP::Disconnector *disc) {
 
   //  SPDLOG_LOGGER_INFO(mSLog, "Found Disconnector {} with status {}", disc->name,
   // (bool)disc->open.value);
-
+  SPDLOG_LOGGER_INFO(mSLog, "Found Disconnector ");
   std::cout << disc->open.value << std::endl;
 
   Real baseVoltage = determineBaseVoltageAssociatedWithEquipment(disc);
