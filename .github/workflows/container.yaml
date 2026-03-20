@@ -25,6 +25,7 @@ jobs:
          tags: sogno/dpsim:dev-rocky
 
   create-docker-fedora-release:
+    needs: create-docker-fedora-dev
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -104,3 +105,23 @@ jobs:
          push: true
          tags: sogno/dpsim:manylinux
 
+  create-docker-binder:
+    needs: create-docker-fedora-dev
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USER }}
+          password: ${{ secrets.DOCKERHUB_SECRET }}
+
+      - name: Build and push
+        id: docker_build_release
+        uses: docker/build-push-action@v5
+        with:
+         file: .binder/Dockerfile
+         push: true
+         tags: sogno/dpsim:binder

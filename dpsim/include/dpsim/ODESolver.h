@@ -53,20 +53,14 @@ protected:
   /// Scalar absolute tolerance
   realtype abstol = RCONST(1.0e-10);
 
-  // TODO: Variables for implicit solve?
-  /// Template Jacobian Matrix (implicit solver)
-  /*	SUNMatrix A = NULL;
-		/// Linear solver object (implicit solver)
-		SUNLinearSolver LS = NULL; */
-
-  /// reusable error-checking flag
+  /// Reusable error-checking flag
   int mFlag{0};
 
   // Similar to DAE-Solver
   CPS::ODEInterface::StSpFn mStSpFunction;
   CPS::ODEInterface::JacFn mJacFunction;
 
-  /// use wrappers similar to DAE_Solver
+  /// Use wrappers similar to DAE_Solver
   static int StateSpaceWrapper(realtype t, N_Vector y, N_Vector ydot,
                                void *user_data);
   int StateSpace(realtype t, N_Vector y, N_Vector ydot);

@@ -37,11 +37,11 @@ using namespace pybind11::literals;
 
 PYBIND11_MODULE(dpsimpy, m) {
   m.doc() = R"pbdoc(
-	DPsim Python bindings
-	-----------------------
-	The Python bindings provide access to most of the DPsim features implemented in C++.
-	It is possible to run powerflow, quasi-static, dynamic phasor and electromagnetic transient simulations
-	and to parameterize all components of the network from Python.
+  DPsim Python bindings
+  -----------------------
+  The Python bindings provide access to most of the DPsim features implemented in C++.
+  It is possible to run powerflow, quasi-static, dynamic phasor and electromagnetic transient simulations
+  and to parameterize all components of the network from Python.
     )pbdoc";
 
   //Enums
@@ -200,8 +200,7 @@ PYBIND11_MODULE(dpsimpy, m) {
       .def("do_steady_state_init", &DPsim::Simulation::doSteadyStateInit)
       .def("do_frequency_parallelization",
            &DPsim::Simulation::doFrequencyParallelization)
-      .def("do_split_subnets",
-           &DPsim::Simulation::doSplitSubnets)
+      .def("do_split_subnets", &DPsim::Simulation::doSplitSubnets)
       .def("set_tearing_components", &DPsim::Simulation::setTearingComponents)
       .def("add_event", &DPsim::Simulation::addEvent)
       .def("set_solver_component_behaviour",
@@ -270,7 +269,9 @@ PYBIND11_MODULE(dpsimpy, m) {
   py::class_<DPsim::Interface, std::shared_ptr<DPsim::Interface>>(m,
                                                                   "Interface");
 
-  py::class_<DPsim::DataLoggerInterface, std::shared_ptr<DPsim::DataLoggerInterface>>(m, "DataLoggerInterface")
+  py::class_<DPsim::DataLoggerInterface,
+             std::shared_ptr<DPsim::DataLoggerInterface>>(m,
+                                                          "DataLoggerInterface")
       .def("log_attribute",
            py::overload_cast<const CPS::String &, CPS::AttributeBase::Ptr,
                              CPS::UInt, CPS::UInt>(
@@ -284,12 +285,14 @@ PYBIND11_MODULE(dpsimpy, m) {
            "names"_a, "attr"_a)
       /// Compatibility method. Might be removed later when the python examples have been fully adapted.;
       .def("log_attribute",
-           [](DPsim::DataLoggerInterface &logger, const std::vector<CPS::String> &names,
-              const CPS::String &attr, const CPS::IdentifiedObject &comp) {
+           [](DPsim::DataLoggerInterface &logger,
+              const std::vector<CPS::String> &names, const CPS::String &attr,
+              const CPS::IdentifiedObject &comp) {
              logger.logAttribute(names, comp.attribute(attr));
            });
 
-  py::class_<DPsim::DataLogger, DPsim::DataLoggerInterface, std::shared_ptr<DPsim::DataLogger>>(m, "Logger")
+  py::class_<DPsim::DataLogger, DPsim::DataLoggerInterface,
+             std::shared_ptr<DPsim::DataLogger>>(m, "Logger")
       .def(py::init<std::string>())
       .def_static("set_log_dir", &CPS::Logger::setLogDir)
       .def_static("get_log_dir", &CPS::Logger::logDir)
@@ -319,6 +322,60 @@ PYBIND11_MODULE(dpsimpy, m) {
               const CPS::String &attr, const CPS::IdentifiedObject &comp) {
              logger.logAttribute(names, comp.attribute(attr));
            });
+
+  py::class_<DPsim::RealTimeDataLogger, DPsim::DataLoggerInterface,
+             std::shared_ptr<DPsim::RealTimeDataLogger>>(m,
+                                                         "RealTimeDataLogger")
+
+      .def(py::init([](py::object filename, DPsim::Real final_time,
+                       DPsim::Real time_step) {
+             py::object fspath =
+                 py::module_::import("os").attr("fspath")(filename);
+             std::string s = py::cast<std::string>(fspath);
+             std::filesystem::path p(s);
+             return std::make_shared<DPsim::RealTimeDataLogger>(p, final_time,
+                                                                time_step);
+           }),
+           "filename"_a, "final_time"_a, "time_step"_a)
+
+      .def(py::init([](py::object filename, std::size_t row_number) {
+             py::object fspath =
+                 py::module_::import("os").attr("fspath")(filename);
+             std::string s = py::cast<std::string>(fspath);
+             std::filesystem::path p(s);
+             return std::make_shared<DPsim::RealTimeDataLogger>(p, row_number);
+           }),
+           "filename"_a, "row_number"_a)
+
+      .def("log_attribute",
+           py::overload_cast<const CPS::String &, CPS::AttributeBase::Ptr,
+                             CPS::UInt, CPS::UInt>(
+               &DPsim::DataLoggerInterface::logAttribute),
+           "name"_a, "attr"_a, "max_cols"_a = 0, "max_rows"_a = 0)
+
+      .def("log_attribute",
+           py::overload_cast<const std::vector<CPS::String> &,
+                             CPS::AttributeBase::Ptr>(
+               &DPsim::DataLoggerInterface::logAttribute),
+           "names"_a, "attr"_a)
+
+      .def(
+          "log_attribute",
+          [](DPsim::RealTimeDataLogger &logger, const CPS::String &name,
+             const CPS::String &attr, const CPS::IdentifiedObject &comp,
+             CPS::UInt rowsMax, CPS::UInt colsMax) {
+            logger.logAttribute(name, comp.attribute(attr), rowsMax, colsMax);
+          },
+          "name"_a, "attr"_a, "comp"_a, "rows_max"_a = 0, "cols_max"_a = 0)
+
+      .def(
+          "log_attribute",
+          [](DPsim::RealTimeDataLogger &logger,
+             const std::vector<CPS::String> &names, const CPS::String &attr,
+             const CPS::IdentifiedObject &comp) {
+            logger.logAttribute(names, comp.attribute(attr));
+          },
+          "names"_a, "attr"_a, "comp"_a);
 
   py::class_<CPS::IdentifiedObject, std::shared_ptr<CPS::IdentifiedObject>>(
       m, "IdentifiedObject")

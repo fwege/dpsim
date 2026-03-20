@@ -51,6 +51,9 @@
 #include <dpsim-models/DP/DP_Ph1_RXLoadSwitch.h>
 #include <dpsim-models/DP/DP_Ph1_ReducedOrderSynchronGeneratorVBR.h>
 #include <dpsim-models/DP/DP_Ph1_Resistor.h>
+#ifdef WITH_VILLAS
+#include <dpsim-models/DP/DP_Ph1_ProfileVoltageSource.h>
+#endif
 #include <dpsim-models/DP/DP_Ph1_RxLine.h>
 #include <dpsim-models/DP/DP_Ph1_SVC.h>
 #include <dpsim-models/DP/DP_Ph1_Switch.h>
@@ -72,6 +75,7 @@
 
 #include <dpsim-models/DP/DP_Ph3_Capacitor.h>
 #include <dpsim-models/DP/DP_Ph3_Inductor.h>
+#include <dpsim-models/DP/DP_Ph3_PiLine.h>
 #include <dpsim-models/DP/DP_Ph3_Resistor.h>
 #include <dpsim-models/DP/DP_Ph3_SeriesResistor.h>
 #include <dpsim-models/DP/DP_Ph3_SeriesSwitch.h>
@@ -83,15 +87,20 @@
 #include <dpsim-models/EMT/EMT_Ph1_Capacitor.h>
 #include <dpsim-models/EMT/EMT_Ph1_CurrentSource.h>
 #include <dpsim-models/EMT/EMT_Ph1_Inductor.h>
+#include <dpsim-models/EMT/EMT_Ph1_PiLine.h>
 #include <dpsim-models/EMT/EMT_Ph1_Resistor.h>
+#include <dpsim-models/EMT/EMT_Ph1_SSNTypeI2T.h>
+#include <dpsim-models/EMT/EMT_Ph1_SSNTypeV2T.h>
+#include <dpsim-models/EMT/EMT_Ph1_SSN_Full_Serial_RLC.h>
+#include <dpsim-models/EMT/EMT_Ph1_Switch.h>
 #include <dpsim-models/EMT/EMT_Ph1_VoltageSource.h>
 #include <dpsim-models/EMT/EMT_Ph1_VoltageSourceNorton.h>
 #include <dpsim-models/EMT/EMT_Ph1_VoltageSourceRamp.h>
-#include <dpsim-models/EMT/EMT_Ph1_Switch.h>
 
 #include <dpsim-models/EMT/EMT_Ph3_AvVoltSourceInverterStateSpace.h>
 #include <dpsim-models/EMT/EMT_Ph3_AvVoltageSourceInverterDQ.h>
 #include <dpsim-models/EMT/EMT_Ph3_Capacitor.h>
+#include <dpsim-models/EMT/EMT_Ph3_ControlledCurrentSource.h>
 #include <dpsim-models/EMT/EMT_Ph3_ControlledVoltageSource.h>
 #include <dpsim-models/EMT/EMT_Ph3_CurrentSource.h>
 #include <dpsim-models/EMT/EMT_Ph3_Inductor.h>
@@ -128,6 +137,7 @@
 #include <dpsim-models/Signal/CosineFMGenerator.h>
 #include <dpsim-models/Signal/DecouplingLine.h>
 #include <dpsim-models/Signal/DecouplingLineEMT.h>
+#include <dpsim-models/Signal/DecouplingLineEMT_Ph3.h>
 #include <dpsim-models/Signal/Exciter.h>
 #include <dpsim-models/Signal/FIRFilter.h>
 #include <dpsim-models/Signal/FrequencyRampGenerator.h>

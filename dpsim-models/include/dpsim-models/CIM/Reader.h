@@ -10,6 +10,8 @@
 
 #include <list>
 #include <map>
+#include <type_traits>
+#include <utility>
 
 #include <dpsim-models/Components.h>
 #include <dpsim-models/Definitions.h>
@@ -47,6 +49,8 @@ class PowerTransformer;
 class EquivalentShunt;
 class TopologicalNode;
 class ConductingEquipment;
+class Disconnector;
+class Breaker;
 }; // namespace CIMPP
 #else
 #include <CIMNamespaces.hpp>
@@ -54,6 +58,22 @@ class ConductingEquipment;
 
 namespace CPS {
 namespace CIM {
+template <typename T, typename = void>
+struct has_value_member : std::false_type {};
+
+template <typename T>
+struct has_value_member<T,
+                        std::void_t<decltype(std::declval<const T &>().value)>>
+    : std::true_type {};
+
+template <typename T> const auto &cimString(const T &field) {
+  if constexpr (has_value_member<T>::value) {
+    return field.value;
+  } else {
+    return field;
+  }
+}
+
 class InvalidTopology {};
 
 class Reader {
@@ -146,6 +166,8 @@ private:
   mapExternalNetworkInjection(CIMPP::ExternalNetworkInjection *extnet);
   /// Returns a shunt
   TopologicalPowerComp::Ptr mapEquivalentShunt(CIMPP::EquivalentShunt *shunt);
+  TopologicalPowerComp::Ptr mapDisconnector(CIMPP::Disconnector *disc);
+  TopologicalPowerComp::Ptr mapBreaker(CIMPP::Breaker *cb);
 
   // #### Helper Functions ####
   /// Determine base voltage associated with object

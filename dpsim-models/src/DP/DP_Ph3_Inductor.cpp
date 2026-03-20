@@ -54,16 +54,6 @@ void DP::Ph3::Inductor::initializeFromNodesAndTerminals(Real frequency) {
 
   //TODO
   SPDLOG_LOGGER_INFO(mSLog, "--- Initialize according to power flow ---");
-  // << "in phase A: " << std::endl
-  // << "Voltage across: " << std::abs((**mIntfVoltage)(0,0))
-  // << "<" << Math::phaseDeg((**mIntfVoltage)(0,0)) << std::endl
-  // << "Current: " << std::abs((**mIntfCurrent)(0,0))
-  // << "<" << Math::phaseDeg((**mIntfCurrent)(0,0)) << std::endl
-  // << "Terminal 0 voltage: " << std::abs(initialSingleVoltage(0))
-  // << "<" << Math::phaseDeg(initialSingleVoltage(0)) << std::endl
-  // << "Terminal 1 voltage: " << std::abs(initialSingleVoltage(1))
-  // << "<" << Math::phaseDeg(initialSingleVoltage(1)) << std::endl
-  // << "--- Power flow initialization finished ---" << std::endl;
 }
 
 void DP::Ph3::Inductor::initVars(Real omega, Real timeStep) {
@@ -89,8 +79,6 @@ void DP::Ph3::Inductor::initVars(Real omega, Real timeStep) {
 
   // TODO: check if this is correct or if it should be only computed before the step
   mEquivCurrent = mEquivCond * **mIntfVoltage + mPrevCurrFac * **mIntfCurrent;
-  // no need to update this now
-  //**mIntfCurrent = mEquivCond.cwiseProduct(**mIntfVoltage) + mEquivCurrent;
 }
 
 void DP::Ph3::Inductor::mnaCompInitialize(Real omega, Real timeStep,
@@ -100,9 +88,6 @@ void DP::Ph3::Inductor::mnaCompInitialize(Real omega, Real timeStep,
 
   SPDLOG_LOGGER_INFO(mSLog, "Initial voltage {}",
                      Math::abs((**mIntfVoltage)(0, 0)));
-  // << "<" << Math::phaseDeg((**mIntfVoltage)(0,0)) << std::endl
-  // << "Initial current " << Math::abs((**mIntfCurrent)(0,0))
-  // << "<" << Math::phaseDeg((**mIntfCurrent)(0,0)) << std::endl;
 }
 
 void DP::Ph3::Inductor::mnaCompApplySystemMatrixStamp(
@@ -193,26 +178,34 @@ void DP::Ph3::Inductor::mnaCompUpdateCurrent(const Matrix &leftVector) {
   **mIntfCurrent = mEquivCond * **mIntfVoltage + mEquivCurrent;
 }
 
+// #### Tear Methods ####
 void DP::Ph3::Inductor::mnaTearInitialize(Real omega, Real timeStep) {
   initVars(omega, timeStep);
 }
 
 void DP::Ph3::Inductor::mnaTearApplyMatrixStamp(SparseMatrixRow &tearMatrix) {
-  /*
-	Math::addToMatrixElement(tearMatrix, mTearIdx, mTearIdx, mEquivCond.cwiseInverse()(0,0));
-	*/
+  // Set diagonal entries
+  Math::addToMatrixElement(tearMatrix, mTearIdx * 3, mTearIdx * 3,
+                           1. / mEquivCond(0, 0)); // 1 /
+  Math::addToMatrixElement(tearMatrix, mTearIdx * 3 + 1, mTearIdx * 3 + 1,
+                           1. / mEquivCond(1, 1));
+  Math::addToMatrixElement(tearMatrix, mTearIdx * 3 + 2, mTearIdx * 3 + 2,
+                           1. / mEquivCond(2, 2));
 }
 
 void DP::Ph3::Inductor::mnaTearApplyVoltageStamp(Matrix &voltageVector) {
-  /*
-	mEquivCurrent = mEquivCond * (**mIntfVoltage)(0,0) + mPrevCurrFac * (**mIntfCurrent)(0,0);
-	Math::addToVectorElement(voltageVector, mTearIdx, mEquivCurrent .cwiseProduct( mEquivCond.cwiseInverse()));
-	*/
+  mEquivCurrent =
+      mEquivCond * (**mIntfVoltage) + mPrevCurrFac * (**mIntfCurrent);
+  Math::addToVectorElement(voltageVector, mTearIdx * 3,
+                           mEquivCurrent(0, 0) / mEquivCond(0, 0));
+  Math::addToVectorElement(voltageVector, mTearIdx * 3 + 1,
+                           mEquivCurrent(1, 0) / mEquivCond(1, 1));
+  Math::addToVectorElement(voltageVector, mTearIdx * 3 + 2,
+                           mEquivCurrent(2, 0) / mEquivCond(2, 2));
 }
 
-void DP::Ph3::Inductor::mnaTearPostStep(Complex voltage, Complex current) {
-  /*
-	**mIntfVoltage = voltage;
-	**mIntfCurrent = mEquivCond * voltage + mEquivCurrent;
-	*/
+void DP::Ph3::Inductor::mnaTearPostStep(MatrixComp voltage,
+                                        MatrixComp current) {
+  (**mIntfVoltage) = voltage;
+  (**mIntfCurrent) = mEquivCond * voltage + mEquivCurrent;
 }

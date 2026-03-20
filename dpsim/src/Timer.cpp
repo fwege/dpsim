@@ -15,27 +15,36 @@
 #ifdef HAVE_TIMERFD
 #include <sys/timerfd.h>
 #include <unistd.h>
-#endif /* HAVE_TIMERFD */
+#endif // HAVE_TIMERFD
 
 using namespace DPsim;
 using CPS::SystemError;
 
-Timer::Timer(int flags)
-    : mState(stopped), mOverruns(0), mTicks(0), mFlags(flags) {
+Timer::Timer(int flags, CPS::Logger::Level logLevel)
+    : mState(stopped), mOverruns(0), mTicks(0), mFlags(flags),
+      mLogLevel(logLevel) {
+  mSLog = CPS::Logger::get("Timer");
 #ifdef HAVE_TIMERFD
   mTimerFd = timerfd_create(CLOCK_MONOTONIC, 0);
   if (mTimerFd < 0) {
+    SPDLOG_LOGGER_ERROR(mSLog, "Failed to create timerfd");
     throw SystemError("Failed to create timerfd");
   }
 #else
-  std::cerr << "WARNING: No high resolution timer available. Clock might drift!"
-            << std::endl;
+  SPDLOG_LOGGER_WARN(mSLog,
+                     "No high resolution timer available. Clock might drift!");
 #endif
 }
 
 Timer::~Timer() {
   if (mState == State::running)
-    stop();
+    try {
+      stop();
+    } catch (SystemError &e) {
+      SPDLOG_LOGGER_ERROR(mSLog,
+                          "The timer was not stopped properly. The simulation "
+                          "behaviour is not guaranteed anymore.");
+    }
 
 #ifdef HAVE_TIMERFD
   close(mTimerFd);
@@ -50,6 +59,7 @@ void Timer::sleep() {
 
   bytes = read(mTimerFd, &ticks, sizeof(ticks));
   if (bytes < 0) {
+    SPDLOG_LOGGER_ERROR(mSLog, "Read from timerfd failed");
     throw SystemError("Read from timerfd failed");
   }
 #else
@@ -69,9 +79,13 @@ void Timer::sleep() {
   mTicks += ticks;
 
   if (overruns > 0) {
-    //SPDLOG_LOGGER_WARN(mSLog, "Timer overrun of {} timesteps at {}", overruns, mTime);
-    if (mFlags & Flags::fail_on_overrun)
+    SPDLOG_LOGGER_WARN(mSLog, "Timer overrun of {} timesteps at {}", overruns,
+                       mTicks);
+    if (mFlags & Flags::fail_on_overrun) {
+      SPDLOG_LOGGER_ERROR(mSLog, "The overrun has made the simulation to fail "
+                                 "because the flag is active");
       throw OverrunException{overruns};
+    }
   }
 }
 
@@ -81,14 +95,14 @@ void Timer::start() {
   mTicks = 0;
   mOverruns = 0;
 
-  /* Determine offset between clocks */
+  // Determine offset between clocks.
   auto rt = StartClock::now();
   auto steady = IntervalClock::now();
 
   /* This handles the offset between
-	* - IntervalClock (CLOCK_MONOTONIC aka std::chrono::steady_clock) and
-	* - StartClock (CLOCK_REALTIME aka std::chrono::system_clock)
-	*/
+   * - IntervalClock (CLOCK_MONOTONIC aka std::chrono::steady_clock) and
+   * - StartClock (CLOCK_REALTIME aka std::chrono::system_clock)
+   */
   auto start = mStartAt > StartTimePoint()
                    ? mStartAt.time_since_epoch() - rt.time_since_epoch() +
                          steady.time_since_epoch()

@@ -35,7 +35,7 @@ template <typename VarType> MnaSolverPlugin<VarType>::~MnaSolverPlugin() {
 extern "C" void pluginLogger(const char *str) {
   CPS::Logger::Log log = CPS::Logger::get("Plugin", CPS::Logger::Level::debug,
                                           CPS::Logger::Level::debug);
-  log->info(str);
+  SPDLOG_LOGGER_INFO(log, str);
 }
 
 template <typename VarType>
@@ -75,7 +75,8 @@ template <typename VarType> void MnaSolverPlugin<VarType>::initialize() {
   std::vector<SparseMatrix> hMat;
   int nnz = 0;
   if (this->mSystemMatrixRecomputation) {
-    SPDLOG_LOGGER_ERROR(this->mSLog, "System matrix recomputation not supported");
+    SPDLOG_LOGGER_ERROR(this->mSLog,
+                        "System matrix recomputation not supported");
     return;
   } else {
     hMat = this->mSwitchedMatrices[std::bitset<SWITCH_NUM>(0)];

@@ -1,6 +1,7 @@
-name: Publish dpsim package to PyPi
+name: Publish DPsim package to Python Package Index (PyPI)
 
 on:
+  pull_request:
   push:
     branches:
       - master
@@ -8,9 +9,9 @@ on:
       - '*'
 
 jobs:
-  build-and-publish-sdist:
-    name: Build dpsim sdist and publish to PyPi
-    runs-on: ubuntu-latest
+  build-sdist:
+    name: Build DPsim source distribution
+    runs-on: ubuntu-24.04
     container: sogno/dpsim:dev
     steps:
     - name: Checkout
@@ -18,51 +19,84 @@ jobs:
       with:
         submodules: recursive
 
-    - name: Build dpsim source dist
+    - name: Build DPsim source distribution
       shell: bash
       run: python3 -m build --sdist --outdir dist/
 
-    - name: Publish distribution to Test PyPI
-      uses: pypa/gh-action-pypi-publish@release/v1.8
+    - name: Archive Python source distribution
+      uses: actions/upload-artifact@v4
       with:
-        password: ${{ secrets.TEST_PYPI_API_TOKEN }}
-        repository_url: https://test.pypi.org/legacy/
-        skip_existing: true
+        name: dist-source
+        path: dist/
 
-    - name: Publish distribution to PyPI
-      if: startsWith(github.ref, 'refs/tags')
-      uses: pypa/gh-action-pypi-publish@release/v1.8
-      with:
-        password: ${{ secrets.PYPI_API_TOKEN }}
-
-
-  build-and-publish-wheels:
-    name: Build dpsim wheels and publish to PyPi
-    runs-on: ubuntu-20.04
+  build-wheels:
+    name: Build DPsim Python wheel
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        platform: [manylinux_x86_64]
+        python: [cp39, cp310, cp311, cp312, cp313]
     steps:
     - name: Checkout
       uses: actions/checkout@v4
       with:
         submodules: recursive
 
-    # - name: Build manylinux docker image # Remove this step as soon as the image is published on docker hub
-    #   shell: bash
-    #   run: docker build . --file packaging/Docker/Dockerfile.manylinux -t sogno/dpsim:manylinux
-
-    - name: Build dpsim wheels for all supported python versions
-      uses: pypa/cibuildwheel@v2.18.0
+    - name: Build wheel
+      uses: pypa/cibuildwheel@v2.23.2
+      env:
+        CIBW_BUILD: "${{ matrix.python }}-${{ matrix.platform }}"
+        CIBW_MANYLINUX_X86_64_IMAGE: sogno/dpsim:manylinux
       with:
         output-dir: dist
 
-    - name: Publish distribution to Test PyPI
-      uses: pypa/gh-action-pypi-publish@release/v1.8
+    - name: Upload wheel as artifact
+      uses: actions/upload-artifact@v4
       with:
-        password: ${{ secrets.TEST_PYPI_API_TOKEN }}
-        repository_url: https://test.pypi.org/legacy/
-        skip_existing: true
+        name: dist-wheels-${{ matrix.python }}-${{ matrix.platform }}
+        path: dist/
+
+  publish-testpypi:
+    name: Publish wheels and source distribution to Test PyPI
+    runs-on: ubuntu-24.04
+    if: github.event_name == 'push'
+    permissions:
+      id-token: write
+    needs:
+    - build-wheels
+    - build-sdist
+
+    steps:
+    - name: Download wheels from build jobs
+      uses: actions/download-artifact@v4
+      with:
+        pattern: dist-*
+        merge-multiple: true
+        path: dist/
+
+    - name: Publish distribution to Test PyPI
+      uses: pypa/gh-action-pypi-publish@v1.13.0
+      with:
+        repository-url: https://test.pypi.org/legacy/
+        skip-existing: true
+
+  publish-pypi:
+    name: Publish wheels and source distribution to PyPI
+    runs-on: ubuntu-24.04
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags') && !contains(github.ref, '-rc')
+    permissions:
+      id-token: write
+    needs:
+    - build-wheels
+    - build-sdist
+
+    steps:
+    - name: Download wheels from build jobs
+      uses: actions/download-artifact@v4
+      with:
+        pattern: dist-*
+        merge-multiple: true
+        path: dist/
 
     - name: Publish distribution to PyPI
-      if: startsWith(github.ref, 'refs/tags')
-      uses: pypa/gh-action-pypi-publish@release/v1.8
-      with:
-        password: ${{ secrets.PYPI_API_TOKEN }}
+      uses: pypa/gh-action-pypi-publish@v1.13.0
